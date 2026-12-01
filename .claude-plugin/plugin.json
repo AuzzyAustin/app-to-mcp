@@ -1,0 +1,10 @@
+{
+  "name": "app-to-mcp",
+  "version": "1.0.0",
+  "description": "Turn any existing app (desktop, web or SaaS) into an MCP server an agent can use as fully as a human user, then optimise it so one call does several of the user's steps.",
+  "author": { "name": "AuzzyAustin" },
+  "homepage": "https://github.com/AuzzyAustin/app-to-mcp",
+  "repository": "https://github.com/AuzzyAustin/app-to-mcp",
+  "license": "MIT",
+  "keywords": ["mcp", "mcp-server", "agent-skills", "parity", "automation"]
+}

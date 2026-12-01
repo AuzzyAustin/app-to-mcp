@@ -1,0 +1,12 @@
+{
+  "name": "app-to-mcp",
+  "description": "A skill for turning any existing app into an MCP server with parity to a human user, then optimising it.",
+  "owner": { "name": "AuzzyAustin" },
+  "plugins": [
+    {
+      "name": "app-to-mcp",
+      "source": "./",
+      "description": "Turn any existing app (desktop, web or SaaS) into an MCP server an agent can use as fully as a human user, then optimise it so one call does several of the user's steps."
+    }
+  ]
+}
