@@ -51,8 +51,11 @@ Tailscale DNS names. It also flags any tracked file under `local/`, in any lette
 prints the file, the line and the name of the check, never the matched text, and exits non-zero. CI runs it on
 every push and pull request (`.github/workflows/hygiene.yml`).
 
-A `users` or `home` segment inside a URL passes, but a root-relative path that starts with one, such as a REST
-path written after a space, is flagged as a home-folder path. Write such a path with its host, or reword it.
+A `users` or `home` segment inside a URL passes. A root-relative route is flagged as a home-folder path when it
+does not follow a letter, digit, underscore, period, tilde or hyphen (so after a space, a quote, a bracket, a
+backtick or a colon, or at the start of a line), starts with `users` or `home`, or with a one-letter segment, or
+`mnt` and a one-letter segment, followed by `users`, and has a segment of letters, digits, periods, underscores or
+hyphens after `users` or `home`. Write such a route with its host, or reword it.
 
 You can add your own personal items in `local/hygiene-patterns.txt`, one case-insensitive Python regular
 expression a line (lines starting with `#` are comments). `local/` is git-ignored: never commit it or copy its

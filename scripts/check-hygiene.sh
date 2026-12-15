@@ -24,11 +24,15 @@ GENERIC = [
     # Paths under a Users or home folder, Unix or Windows style, in any letter case, including the doubled
     # backslashes of a Windows path escaped in JSON, and a Windows Users folder reached from WSL (under /mnt and a
     # drive letter) or from Git Bash (under a drive letter). The macOS Shared folder under Users belongs to no one
-    # and passes. The look-behind lets a URL path segment pass, but not a root-relative path after a space or at
-    # the start of a line, so a REST path that starts with users or home is flagged too. Examples are not spelled
-    # out here, and the slash after Users is written as [/], because this file is scanned too.
+    # and passes, also before a sentence-ending period. The look-behinds let a URL path segment pass, and the drive
+    # prefix may follow two slashes (a file URL's empty host) but not one, so a one-letter URL host is not read as a
+    # drive letter. A root-relative path is flagged wherever it does not follow a letter, digit, underscore, period,
+    # tilde or hyphen, so a REST route that starts with users or home, or with a single letter (or mnt and a letter)
+    # followed by users, is flagged too when a segment of those same characters comes after users or home. Examples
+    # are not spelled out here, and the slash after Users is written as [/], because this file is scanned too.
     ("home-folder path", re.compile(
-        r"(?<![\w.~-])(?:(?:/mnt)?/[A-Za-z])?/Users[/](?!Shared(?![\w.-]))[A-Za-z0-9._-]+"
+        r"(?:(?:(?<![\w.~/-])|(?<=//))(?:/mnt)?/[A-Za-z]|(?<![\w.~-]))"
+        r"/Users[/](?!Shared\.?(?![\w.-]))[A-Za-z0-9._-]+"
         r"|(?<![\w.~-])/home/[A-Za-z0-9._-]+"
         r"|\b[A-Za-z]:\\\\?Users\\\\?[^\\\s]+", re.I)),
     ("private key block", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")),
