@@ -53,6 +53,9 @@ By hand: copy `skills/app-to-mcp` into your agent's skills folder, such as `~/.c
 ```
 .claude-plugin/marketplace.json               this repo as a one-plugin marketplace
 .claude-plugin/plugin.json                    the plugin manifest
+.github/workflows/hygiene.yml                 CI: runs the hygiene check on every push and pull request
+CONTRIBUTING.md                               what may go in the repository, and how to check it
+scripts/check-hygiene.sh                      the hygiene check for personal and machine-local data
 skills/app-to-mcp/SKILL.md                    the skill
 ```
 
@@ -60,6 +63,10 @@ skills/app-to-mcp/SKILL.md                    the skill
 
 The skill has the agent read an app's licence and terms before it touches the app, and keep to them. It is not
 legal advice.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for what may go in the repository and the check CI runs.
 
 ## Licence
 
