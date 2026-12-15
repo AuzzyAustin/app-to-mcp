@@ -43,11 +43,12 @@ and invented hardware.
 
 ## Checks
 
-`scripts/check-hygiene.sh` scans every tracked file for generic leaks: home-folder paths, private key blocks,
-token shapes (GitHub, Hugging Face, `sk-` keys, AWS access key ids, Slack), addresses at personal mail providers,
-Tailscale addresses and Tailscale DNS names. On a hit it prints the file, the line and the name of the check,
-never the matched text, and exits non-zero. CI runs it on every push and pull request
-(`.github/workflows/hygiene.yml`).
+`scripts/check-hygiene.sh` scans the tracked text files (it skips binary files and symlinks) for generic leaks:
+home-folder paths in Unix or Windows style and any letter case, private key blocks, token shapes (GitHub,
+Hugging Face, `sk-` keys, AWS access key ids, Slack), addresses at personal mail providers, Tailscale IPv4 and
+IPv6 addresses, and Tailscale DNS names. It also flags any tracked file under `local/`, text or not. On a hit it
+prints the file, the line and the name of the check, never the matched text, and exits non-zero. CI runs it on
+every push and pull request (`.github/workflows/hygiene.yml`).
 
 You can add your own personal items in `local/hygiene-patterns.txt`, one case-insensitive Python regular
 expression a line (lines starting with `#` are comments). `local/` is git-ignored: never commit it or copy its
