@@ -61,6 +61,10 @@ skills/app-to-mcp/SKILL.md                    the skill
 The skill has the agent read an app's licence and terms before it touches the app, and keep to them. It is not
 legal advice.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for what may go in the repository and the check CI runs.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
