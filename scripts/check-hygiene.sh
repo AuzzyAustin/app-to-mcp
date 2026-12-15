@@ -2,11 +2,12 @@
 # Check the repository for personal or machine-local data. See CONTRIBUTING.md.
 #
 #   scripts/check-hygiene.sh                  scan the tracked text files (binaries and symlinks are skipped)
-#   scripts/check-hygiene.sh --message FILE   scan a commit message (used by a commit-msg hook)
+#   scripts/check-hygiene.sh --message FILE   scan every line of a commit message, and refuse a file under local/
+#                                             in the index being committed (used by a commit-msg hook)
 #
 # Generic checks always run. When local/hygiene-patterns.txt exists (it is git-ignored and never committed),
 # each of its lines is one more case-insensitive Python regular expression to refuse.
-# Any tracked file under local/ is a hit too, whatever it contains.
+# Any tracked file under local/, in any letter case, is a hit too, whatever it contains.
 # A hit is reported as file:line and the name of the check, never the matched text.
 # Exit status: 0 clean, 1 hits, 2 usage or pattern error.
 set -euo pipefail
@@ -21,9 +22,15 @@ root, args = sys.argv[1], sys.argv[2:]
 
 GENERIC = [
     # Paths under a Users or home folder, Unix or Windows style, in any letter case, including the doubled
-    # backslashes of a Windows path escaped in JSON. Examples are not spelled out here: this file is scanned too.
+    # backslashes of a Windows path escaped in JSON, and a Windows Users folder reached from WSL (under /mnt and a
+    # drive letter) or from Git Bash (under a drive letter). The macOS Shared folder under Users belongs to no one
+    # and passes. The look-behind lets a URL path segment pass, but not a root-relative path after a space or at
+    # the start of a line, so a REST path that starts with users or home is flagged too. Examples are not spelled
+    # out here, and the slash after Users is written as [/], because this file is scanned too.
     ("home-folder path", re.compile(
-        r"(?<![\w.~-])/(?:Users|home)/[A-Za-z0-9._-]+|\b[A-Za-z]:\\\\?Users\\\\?[^\\\s]+", re.I)),
+        r"(?<![\w.~-])(?:(?:/mnt)?/[A-Za-z])?/Users[/](?!Shared(?![\w.-]))[A-Za-z0-9._-]+"
+        r"|(?<![\w.~-])/home/[A-Za-z0-9._-]+"
+        r"|\b[A-Za-z]:\\\\?Users\\\\?[^\\\s]+", re.I)),
     ("private key block", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")),
     ("GitHub token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}|\bgithub_pat_[A-Za-z0-9_]{22,}")),
     ("Hugging Face token", re.compile(r"\bhf_[A-Za-z0-9]{30,}")),
@@ -67,28 +74,42 @@ def scan(name, text):
                 hits += 1
 
 
+def tracked():
+    # git ls-files lists the index. In a commit-msg hook git points GIT_INDEX_FILE at the index being committed,
+    # so there this is the list of files the commit will contain.
+    listed = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=True).stdout
+    return [p for p in listed.decode("utf-8", "replace").split("\0") if p]
+
+
+def under_local(path):
+    # local/ holds each contributor's own patterns and hooks. It is git-ignored, but git add -f can still put a
+    # file there in the index, binary or symlink included. The comparison ignores letter case: a case-insensitive
+    # file system takes Local/ or LOCAL/ for the same folder, and git would publish it under that name.
+    return path.lower().startswith("local/")
+
+
 if args[:1] == ["--message"] and len(args) == 2:
     with open(args[1], encoding="utf-8", errors="replace") as f:
         text = f.read()
-    # git cuts a verbose commit message at the scissors line; the diff below it is not part of the message.
-    text = re.split(r"(?m)^\S -{24} >8 -{24}$", text, maxsplit=1)[0]
+    # Every line is scanned, comment lines and anything below a scissors line included: git removes those only
+    # when the message went through the editor, and keeps them in the commit for git commit -m or -F.
     scan("commit message", text)
+    for path in tracked():
+        if under_local(path):
+            print("%s:1: file under local/ in the commit" % path)
+            hits += 1
     if hits:
         sys.stdout.flush()
-        print("commit refused: the message has %d hygiene hit(s) above; see CONTRIBUTING.md" % hits, file=sys.stderr)
+        print("commit refused: %d hygiene hit(s) above; see CONTRIBUTING.md" % hits, file=sys.stderr)
         sys.exit(1)
     sys.exit(0)
 if args:
     print("usage: scripts/check-hygiene.sh [--message FILE]", file=sys.stderr)
     sys.exit(2)
 
-listed = subprocess.run(["git", "-C", root, "ls-files", "-z"], capture_output=True, check=True).stdout
-files = [p for p in listed.decode("utf-8", "replace").split("\0") if p]
 scanned = 0
-for path in files:
-    # local/ holds each contributor's own patterns and hooks. It is git-ignored, but git add -f can still track
-    # a file there, so any tracked file under it is a hit, binary or symlink included.
-    if path.startswith("local/"):
+for path in tracked():
+    if under_local(path):
         print("%s:1: tracked file under local/" % path)
         hits += 1
     full = os.path.join(root, path)

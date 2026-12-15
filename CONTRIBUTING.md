@@ -44,11 +44,15 @@ and invented hardware.
 ## Checks
 
 `scripts/check-hygiene.sh` scans the tracked text files (it skips binary files and symlinks) for generic leaks:
-home-folder paths in Unix or Windows style and any letter case, private key blocks, token shapes (GitHub,
-Hugging Face, `sk-` keys, AWS access key ids, Slack), addresses at personal mail providers, Tailscale IPv4 and
-IPv6 addresses, and Tailscale DNS names. It also flags any tracked file under `local/`, text or not. On a hit it
+home-folder paths in Unix or Windows style and any letter case (including a Windows home reached from WSL or Git
+Bash; the macOS Shared folder under Users passes), private key blocks, token shapes (GitHub, Hugging Face, `sk-`
+keys, AWS access key ids, Slack), addresses at personal mail providers, Tailscale IPv4 and IPv6 addresses, and
+Tailscale DNS names. It also flags any tracked file under `local/`, in any letter case, text or not. On a hit it
 prints the file, the line and the name of the check, never the matched text, and exits non-zero. CI runs it on
 every push and pull request (`.github/workflows/hygiene.yml`).
+
+A `users` or `home` segment inside a URL passes, but a root-relative path that starts with one, such as a REST
+path written after a space, is flagged as a home-folder path. Write such a path with its host, or reword it.
 
 You can add your own personal items in `local/hygiene-patterns.txt`, one case-insensitive Python regular
 expression a line (lines starting with `#` are comments). `local/` is git-ignored: never commit it or copy its
@@ -63,6 +67,12 @@ exec "$(git rev-parse --show-toplevel)/scripts/check-hygiene.sh" --message "$1"
 ```
 
 Then install it from the repository root with `ln -sf ../../local/commit-msg .git/hooks/commit-msg`.
+
+The hook checks every line of the message file, `#` lines and anything below a scissors line included: git
+removes those only when the message went through the editor, and keeps them in the commit for `git commit -m`
+or `-F`. With `git commit -v` the diff below the scissors line is checked too; if it flags a line you are
+removing, commit without `-v`. The hook also refuses a commit that would contain a file under `local/`, in any
+letter case, as after `git add -f`.
 
 When the check flags a fact about the software, reword it. When a pattern of your own flags a product word,
 narrow the pattern rather than skipping the file.
